@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Realistic UPI Payment Interface</title>
+  <style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:"Poppins", sans-serif; }
+  body {
+    background: linear-gradient(135deg, #000428, #004e92);
+    height:100vh; display:flex; justify-content:center; align-items:center;
+    color:#fff;
+  }
+
+  /* PHONE FRAME */
+  .phone {
+    width:380px; height:760px; background:rgba(255,255,255,0.05);
+    border-radius:32px; padding:18px; position:relative;
+    backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,0.15);
+    box-shadow:0 0 60px rgba(0,0,0,0.6);
+  }
+  .notch {
+    width:160px; height:30px;
+    background:rgba(255,255,255,0.08);
+    border-radius:0 0 20px 20px;
+    margin:auto; margin-bottom:12px;
+    backdrop-filter:blur(10px);
+  }
+
+  .title {
+    text-align:center; font-size:24px; font-weight:700;
+    background: linear-gradient(90deg,#4df8ff,#00e1a7);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-top:15px;
+  }
+  .sub { text-align:center; color:#ccc; margin-bottom:18px; }
+
+  /* SCANNER BOX */
+  .scanner-box {
+    width:100%; height:360px;
+    background:radial-gradient(circle,#000 40%,#002);
+    border-radius:18px; border:2px solid #0ff3a4;
+    position:relative; overflow:hidden;
+    box-shadow:0 0 20px #00ffcc;
+    margin-bottom:20px;
+  }
+
+  .scan-line {
+    width:100%; height:4px;
+    background:linear-gradient(90deg,#00f2fe,#4facfe);
+    box-shadow:0 0 15px #00eaff;
+    position:absolute; top:0;
+    transform:translateY(-120%);
+  }
+  .scanner-box.active .scan-line {
+    animation:scan 2.2s ease-in-out infinite;
+  }
+  @keyframes scan {
+    0% { transform:translateY(0); }
+    100% { transform:translateY(350px); }
+  }
+
+  .fake-qr {
+    width:150px; height:150px; background:#fff;
+    border-radius:10px; display:flex; justify-content:center; align-items:center;
+    color:#000; font-weight:700; font-size:22px;
+    box-shadow:0 0 25px rgba(255,255,255,0.6);
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  }
+
+  input {
+    width:100%; padding:12px;
+    border-radius:12px; border:none;
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(6px);
+    color:#fff; font-size:15px; margin-bottom:14px;
+    border:1px solid rgba(255,255,255,0.2);
+  }
+  input::placeholder { color:#ccc; }
+
+  button {
+    width:100%; padding:14px;
+    border-radius:14px; border:none;
+    font-weight:700; font-size:16px;
+    cursor:pointer; transition:0.25s;
+  }
+
+  .scan-btn {
+    background:linear-gradient(90deg,#00f2fe,#4facfe);
+    color:#001;
+    box-shadow:0 0 18px rgba(0,200,255,0.6);
+  }
+  .scan-btn:hover { transform:scale(1.03); }
+
+  .pay-btn {
+    background:linear-gradient(90deg,#43e97b,#38f9d7);
+    color:#012;
+    box-shadow:0 0 18px rgba(0,255,170,0.6);
+  }
+  .pay-btn:hover { transform:scale(1.03); }
+
+  .status { text-align:center; margin-top:8px; color:#b5ffd8; font-size:14px; }
+
+  /* SUCCESS POPUP */
+  .popup {
+    position:absolute; inset:0;
+    background:rgba(0,0,0,0.85);
+    display:flex; justify-content:center; align-items:center;
+    opacity:0; pointer-events:none; transition:0.35s;
+  }
+  .popup.show {
+    opacity:1; pointer-events:auto;
+  }
+
+  .card {
+    background:rgba(0,255,170,0.1);
+    border:1px solid #00ffbb;
+    backdrop-filter:blur(10px);
+    padding:28px; border-radius:20px;
+    width:80%; text-align:center;
+    box-shadow:0 0 40px #00ffbb;
+  }
+
+  .tick {
+    width:100px; height:100px; border-radius:50%;
+    background:#00ffbb;
+    color:#003322; font-size:50px;
+    display:flex; justify-content:center; align-items:center;
+    margin:auto; margin-bottom:12px; font-weight:900;
+    animation:pop 0.4s ease-out;
+  }
+  @keyframes pop {
+    0% { transform:scale(0); }
+    100% { transform:scale(1); }
+  }
+
+  .amount { font-size:30px; font-weight:700; margin:6px 0; }
+  .mini { font-size:14px; color:#d8ffe4; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"></div>
+
+    <div class="screen">
+      <div class="title">UPI Payment</div>
+      <div class="sub">Scan QR or enter UPI ID</div>
+
+      <div class="scanner-box" id="scannerBox">
+        <div class="scan-line"></div>
+        <div class="fake-qr">QR</div>
+      </div>
+
+      <input type="text" id="upiId" placeholder="Enter UPI ID (example@bank)">
+      <input type="number" id="amt" placeholder="Enter Amount (₹)">
+
+      <button class="scan-btn" id="scanBtn">Start Scanning</button>
+      <button class="pay-btn" id="payBtn">Pay Now</button>
+
+      <div class="status" id="status">Ready</div>
+    </div>
+
+    <!-- SUCCESS POPUP -->
+    <div class="popup" id="popup">
+      <div class="card">
+        <div class="tick">✓</div>
+        <h2>Payment Successful</h2>
+        <div class="amount" id="paidAmt">₹0.00</div>
+        <div class="mini" id="paidTo">Paid To: -</div>
+        <div class="mini" id="refId">Ref:</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const scanBtn = document.getElementById('scanBtn');
+    const scannerBox = document.getElementById('scannerBox');
+    const status = document.getElementById('status');
+    const payBtn = document.getElementById('payBtn');
+    const popup = document.getElementById('popup');
+    const upiId = document.getElementById('upiId');
+    const amt = document.getElementById('amt');
+
+    const paidAmt = document.getElementById('paidAmt');
+    const paidTo = document.getElementById('paidTo');
+    const refId = document.getElementById('refId');
+
+    scanBtn.onclick = () => {
+      scannerBox.classList.add('active');
+      status.innerText = 'Scanning...';
+
+      setTimeout(() => {
+        upiId.value = 'merchant@upi';
+        status.innerText = 'QR Detected: merchant@upi';
+        scannerBox.classList.remove('active');
+      }, 2500);
+    };
+
+    payBtn.onclick = () => {
+      if (!upiId.value || !amt.value) {
+        alert('Enter UPI ID and Amount');
+        return;
+      }
+
+      status.innerText = 'Processing Payment...';
+
+      setTimeout(() => {
+        paidAmt.innerText = '₹' + amt.value;
+        paidTo.innerText = 'Paid To: ' + upiId.value;
+        refId.innerText = 'Ref: UPI' + Math.random().toString(36).substring(2,10).toUpperCase();
+        popup.classList.add('show');
+        status.innerText = 'Payment Successful';
+      }, 1500);
+    };
+
+    popup.onclick = () => popup.classList.remove('show');
+  </script>
+</body>
+</html>
